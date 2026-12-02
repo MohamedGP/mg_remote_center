@@ -206,7 +206,7 @@ main{
     <button id="gear" aria-label="القائمة">&#9881;&#xFE0E;</button>
     <div id="menu" hidden>
       <button id="mAbout">حول البرنامج</button>
-      <button id="mAdminPanel">لوحة التحكم والإدارة</button>
+      <button id="mAdminPanel">الإعدادات</button>
     </div>
   </div>
   <div class="ttl"><b>MG</b> <span>Remote Center</span></div>
@@ -252,12 +252,29 @@ main{
 
 <div id="adminModal" class="modal-overlay" hidden>
   <div class="modal-box">
-    <h3>لوحة التحكم والبيانات</h3>
-    <button class="pri" id="btnAddEditRemote" style="margin-top:0">🔒 إضافة ريموت أو تعديل ريموت حالي</button>
-    <button class="soft" id="mExportImport">📦 تصدير واستيراد ملف الريموت</button>
-    <button class="soft" id="mOnlineUpdate">🔄 تحديث ريمودات أونلاين</button>
-    <button class="soft" id="mAppUpdate">⬆️ تحديث البرنامج</button>
+    <h3>الإعدادات</h3>
+    <button class="pri" id="btnAddEditRemote" style="margin-top:0"> إضافة ريموت</button>
+    <button class="soft" id="mExportImport"> تصدير واستيراد ملف الريموت</button>
+    <button class="soft" id="mUpdatesMenu"> قائمة التحديثات</button>
     <button id="adminCancel" style="background:none;border:none;color:var(--mut);margin-top:14px">إغلاق</button>
+  </div>
+</div>
+
+<div id="updatesSubModal" class="modal-overlay" hidden>
+  <div class="modal-box">
+    <h3>قائمة التحديثات</h3>
+    <button class="pri" id="mAppUpdate"> تحديث البرنامج</button>
+    <button class="soft" id="mOnlineUpdate"> تحديث أونلاين للريموتات</button>
+    <button id="backFromUpdatesSub" style="background:none;border:none;color:var(--mut);margin-top:14px">رجوع</button>
+  </div>
+</div>
+
+<div id="updateNoticeModal" class="modal-overlay" hidden>
+  <div class="modal-box">
+    <h3>تحديث جديد</h3>
+    <p id="updateNoticeText" style="color:var(--mut);font-size:14px;line-height:1.6;margin:0">اكتشفنا تحديثاً جديداً، يُرجى مراجعة قائمة التحديثات.</p>
+    <button id="confirmUpdateNoticeBtn" class="pri">مراجعة التحديثات</button>
+    <button id="dismissUpdateNoticeBtn" style="background:none;border:none;color:var(--mut);margin-top:10px">لاحقاً</button>
   </div>
 </div>
 
@@ -291,7 +308,7 @@ main{
 
 <div id="subModal" class="modal-overlay" hidden>
   <div class="modal-box">
-    <h3>ميزة مدفوعة (اشتراك)</h3>
+    <h3>ميزة مدفوعة (اشتراك) 🔒</h3>
     <p id="subReasonText" style="color:var(--mut);font-size:14px;line-height:1.6;margin:0">
       إضافة وتعديل الريموتات ميزة مدفوعة. يرجى الاشتراك وإدخال مفتاح التفعيل (يحتاج إنترنت عند التفعيل لأول مرة فقط)، أو التواصل مع الدعم الفني:
     </p>
@@ -311,7 +328,8 @@ main{
     <div class="val" style="font-size:17px;font-weight:600;margin-top:4px">م/ محمد الجبيلي</div>
     <div class="lbl" style="color:var(--mut);font-size:13px;margin-top:12px">للدعم</div>
     <div class="val" style="font-size:17px;font-weight:600;margin-top:4px"><a href="https://wa.me/201028440566" style="color:var(--acc);text-decoration:none">01028440566</a></div>
-    <button id="aboutClose" class="pri" style="margin-top:20px">إغلاق</button>
+    <div class="lbl" style="color:var(--mut);font-size:13px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">هذه النسخة تجريبية • V 0.9</div>
+    <button id="aboutClose" class="pri" style="margin-top:16px">إغلاق</button>
   </div>
 </div>
 
@@ -336,6 +354,15 @@ let lastWidth = 38;
 let lastHeight = 38;
 
 const uid=()=>Math.random().toString(36).slice(2,9);
+
+function simpleHash(str){
+  let h = 2166136261;
+  for(let i = 0; i < str.length; i++){
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
 
 function hasNativeIrBlaster(){
   try{
@@ -370,6 +397,16 @@ function updateTopStatusIndicator(){
 }
 
 function getDeviceId(){
+  try{
+    if(window.AndroidIR && typeof window.AndroidIR.getStableDeviceId === 'function'){
+      const nativeId = (window.AndroidIR.getStableDeviceId() || '').trim();
+      if(nativeId){
+        localStorage.setItem('mg_device_id', nativeId);
+        return nativeId;
+      }
+    }
+  }catch(e){}
+
   let id = localStorage.getItem('mg_device_id');
   if(!id){
     const raw = [
@@ -441,8 +478,8 @@ async function verifySavedLicenseOnline(){
 function updatePaidButtonLabel(){
   const btn = $('#btnAddEditRemote');
   btn.textContent = isSubscribed()
-    ? '➕ إضافة ريموت أو تعديل ريموت حالي (مفعّل)'
-    : '🔒 إضافة ريموت أو تعديل ريموت حالي';
+    ? 'إضافة ريموت أو تعديل ريموت حالي'
+    : '🔒 إضافة ريموت';
 }
 
 function runPaidFeature(actionFn){
@@ -526,10 +563,12 @@ async function loadRemotesData(){
     try{
       const res = await fetch(REMOTE_JSON_URL, {cache:'no-store'});
       if(res.ok){
-        const data = await res.json();
+        const rawText = await res.text();
+        const data = JSON.parse(rawText);
         if(Array.isArray(data)){
           db = data;
           save();
+          localStorage.setItem('mg_remotes_remote_hash', simpleHash(rawText));
         }
       }
     }catch(e){}
@@ -541,19 +580,106 @@ function save(){
   try{ localStorage.setItem('irremotes',JSON.stringify(db)); }catch(e){alert('مساحة التخزين امتلأت');}
 }
 
+function applyAppHtmlUpdate(htmlText){
+  if(!htmlText || !htmlText.includes('</html>')) return false;
+  localStorage.setItem('mg_app_html_update', htmlText);
+  localStorage.setItem('mg_app_remote_hash', simpleHash(htmlText));
+  if(window.AndroidIR && typeof window.AndroidIR.saveAppUpdate === 'function'){
+    const saved = window.AndroidIR.saveAppUpdate(htmlText);
+    if(saved){
+      if(typeof window.AndroidIR.reloadApp === 'function'){
+        window.AndroidIR.reloadApp();
+      } else {
+        location.reload();
+      }
+      return true;
+    }
+  }
+  location.reload();
+  return true;
+}
+
+function showUpdateNotificationModal(messageText){
+  $('#updateNoticeText').textContent = messageText || 'اكتشفنا تحديثاً جديداً، يُرجى مراجعة قائمة التحديثات.';
+  $('#updateNoticeModal').hidden = false;
+}
+
+$('#confirmUpdateNoticeBtn').onclick = () => {
+  $('#updateNoticeModal').hidden = true;
+  $('#updatesSubModal').hidden = false;
+};
+
+$('#dismissUpdateNoticeBtn').onclick = () => {
+  $('#updateNoticeModal').hidden = true;
+};
+
+async function checkUpdatesSilently(){
+  if(!navigator.onLine) return;
+
+  try{
+    if(APP_UPDATE_URL){
+      const res = await fetch(APP_UPDATE_URL, {cache:'no-store'});
+      if(res.ok){
+        const htmlText = await res.text();
+        if(htmlText && htmlText.includes('</html>')){
+          const remoteHash = simpleHash(htmlText);
+          const knownHash = localStorage.getItem('mg_app_remote_hash') || simpleHash(document.documentElement.outerHTML);
+          const dismissedHash = localStorage.getItem('mg_dismissed_app_hash') || '';
+          if(remoteHash !== knownHash && remoteHash !== dismissedHash){
+            localStorage.setItem('mg_dismissed_app_hash', remoteHash);
+            showUpdateNotificationModal('اكتشفنا تحديثاً جديداً للواجهة، يُرجى مراجعة قائمة التحديثات لتثبيته.');
+            return;
+          }
+        }
+      }
+    }
+  }catch(e){}
+
+  try{
+    if(REMOTE_JSON_URL){
+      const res = await fetch(REMOTE_JSON_URL, {cache:'no-store'});
+      if(res.ok){
+        const rawText = await res.text();
+        const data = JSON.parse(rawText);
+        if(Array.isArray(data)){
+          const remoteHash = simpleHash(rawText);
+          const knownHash = localStorage.getItem('mg_remotes_remote_hash') || '';
+          const dismissedHash = localStorage.getItem('mg_dismissed_remotes_hash') || '';
+          if(knownHash && remoteHash !== knownHash && remoteHash !== dismissedHash){
+            localStorage.setItem('mg_dismissed_remotes_hash', remoteHash);
+            showUpdateNotificationModal('اكتشفنا تحديثاً جديداً لملف الريموتات، يُرجى مراجعة قائمة التحديثات لتحديثه.');
+          } else if(!knownHash){
+            localStorage.setItem('mg_remotes_remote_hash', remoteHash);
+          }
+        }
+      }
+    }
+  }catch(e){}
+}
+
 function msg(t,wait){const m=$('#msg');if(m){m.textContent=t||'';m.classList.toggle('wait',!!wait);}}
 
 $('#gear').onclick=e=>{e.stopPropagation();$('#menu').hidden=!$('#menu').hidden};
 document.addEventListener('click',()=>{$('#menu').hidden=true});
-$('#mAbout').onclick=()=>{$('#about').hidden=false};
+$('#mAbout').onclick=()=>{$('#menu').hidden=true;$('#about').hidden=false};
 $('#aboutClose').onclick=()=>{$('#about').hidden=true};
 
 $('#mAdminPanel').onclick=()=>{
+  $('#menu').hidden=true;
   updatePaidButtonLabel();
   $('#adminModal').hidden=false;
   verifySavedLicenseOnline();
 };
 $('#adminCancel').onclick=()=>{$('#adminModal').hidden=true};
+
+$('#mUpdatesMenu').onclick=()=>{
+  $('#adminModal').hidden=true;
+  $('#updatesSubModal').hidden=false;
+};
+$('#backFromUpdatesSub').onclick=()=>{
+  $('#updatesSubModal').hidden=true;
+  $('#adminModal').hidden=false;
+};
 
 function openAddNewRemoteFlow(){
   const name = prompt('اسم الريموت الجديد (مثلا: شاشة الصالة):')||'ريموت جديد';
@@ -641,7 +767,7 @@ $('#doExportBtn').onclick=()=>{
   dlAnchor.setAttribute("download", "remotes.json");
   document.body.appendChild(dlAnchor);
   dlAnchor.click(); dlAnchor.remove();
-  alert('💡 تم تنزيل ملف (remotes.json). ارفعه على جيت هاب لتحديث الريموتات للجميع!');
+  alert('💡 تم تنزيل ملف (remotes.json).');
 };
 
 $('#doImportBtn').onclick=()=>{
@@ -662,7 +788,7 @@ $('#importFile').onchange=e=>{
 };
 
 $('#mOnlineUpdate').onclick = async () => {
-  $('#adminModal').hidden = true;
+  $('#updatesSubModal').hidden = true;
   if(!REMOTE_JSON_URL){
     alert('⚠️ لم يتم ضبط رابط ملف الريموتات بعد.');
     return;
@@ -670,19 +796,29 @@ $('#mOnlineUpdate').onclick = async () => {
   try{
     const res = await fetch(REMOTE_JSON_URL, {cache:'no-store'});
     if(!res.ok) throw new Error('Network response not ok');
-    const data = await res.json();
+    const rawText = await res.text();
+    const data = JSON.parse(rawText);
     if(!Array.isArray(data)) throw new Error('Invalid format');
+
+    const remoteHash = simpleHash(rawText);
+    const knownHash = localStorage.getItem('mg_remotes_remote_hash') || simpleHash(JSON.stringify(db));
+    if(remoteHash === knownHash){
+      alert('النسخة الحالية هي أحدث نسخة.');
+      return;
+    }
+
     db = data;
     save();
+    localStorage.setItem('mg_remotes_remote_hash', remoteHash);
     renderList();
-    alert('✅ تم تحديث الريمودات أونلاين وحفظها على الجهاز بنجاح!');
+    alert('تم التحديث.');
   }catch(err){
-    alert('❌ تعذر التحديث أونلاين. تأكد من الاتصال بالإنترنت ومن رابط ملف الريموتات.');
+    alert('❌ تعذر تحديث الريموتات. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.');
   }
 };
 
 $('#mAppUpdate').onclick = async () => {
-  $('#adminModal').hidden = true;
+  $('#updatesSubModal').hidden = true;
   if(!APP_UPDATE_URL){
     alert('⚠️ رابط تحديث البرنامج لم يُضف بعد.');
     return;
@@ -693,23 +829,17 @@ $('#mAppUpdate').onclick = async () => {
     const htmlText = await res.text();
     if(!htmlText || !htmlText.includes('</html>')) throw new Error('Invalid HTML');
 
-    if(window.AndroidIR && typeof window.AndroidIR.saveAppUpdate === 'function'){
-      const saved = window.AndroidIR.saveAppUpdate(htmlText);
-      if(saved){
-        alert('✅ تم تحميل وتثبيت تحديث البرنامج بنجاح! سيتم إعادة التحميل الآن.');
-        if(typeof window.AndroidIR.reloadApp === 'function'){
-          window.AndroidIR.reloadApp();
-        } else {
-          location.reload();
-        }
-        return;
-      }
+    const remoteHash = simpleHash(htmlText);
+    const knownHash = localStorage.getItem('mg_app_remote_hash') || simpleHash(document.documentElement.outerHTML);
+    if(remoteHash === knownHash){
+      alert('النسخة الحالية هي أحدث نسخة.');
+      return;
     }
 
-    localStorage.setItem('mg_app_html_update', htmlText);
-    alert('✅ تم تحميل أحدث نسخة من البرنامج وحفظها محلياً.');
+    alert('تم التحديث.');
+    applyAppHtmlUpdate(htmlText);
   }catch(e){
-    alert('❌ تعذر تحميل تحديث البرنامج. تأكد من وجود إنترنت ومن صحة رابط التحديث.');
+    alert('❌ تعذر تحديث البرنامج. تأكد من وجود إنترنت وحاول مرة أخرى.');
   }
 };
 
@@ -811,15 +941,23 @@ function renderList(){
 $('#q').oninput=renderList;
 
 function shrink(file){
-  return new Promise(res=>{
-    const im=new Image();
-    im.onload=()=>{
-      const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');
-      c.width=im.width*s; c.height=im.height*s;
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      res(c.toDataURL('image/jpeg',.8));
+  return new Promise((res, rej)=>{
+    const reader = new FileReader();
+    reader.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const s = Math.min(1, 800 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.width * s));
+        c.height = Math.max(1, Math.round(im.height * s));
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.8));
+      };
+      im.onerror = () => res(String(reader.result || ''));
+      im.src = reader.result;
     };
-    im.src=URL.createObjectURL(file);
+    reader.onerror = () => rej(new Error('read error'));
+    reader.readAsDataURL(file);
   });
 }
 
@@ -1024,14 +1162,27 @@ $('#showCodeBtn').onclick=()=>{
   else alert('كود الزرار (' + b.label + '):\n\n' + b.code);
 };
 
-$('#changeImgBtn').onclick = () => $('#changeFileImg').click();
+$('#changeImgBtn').onclick = () => {
+  const input = $('#changeFileImg');
+  input.value = '';
+  input.click();
+};
 $('#changeFileImg').onchange=async e=>{
-  const f = e.target.files[0]; if(!f) return;
-  const img = await shrink(f);
-  cur.img = img;
-  save(); renderRemote();
-  alert('✅ تم إضافة / تغيير صورة الريموت بنجاح!');
-  e.target.value='';
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  try{
+    const img = await shrink(f);
+    if(cur && img){
+      cur.img = img;
+      save();
+      renderRemote();
+      alert('✅ تم إضافة / تغيير صورة الريموت بنجاح!');
+    }
+  }catch(err){
+    alert('❌ تعذر قراءة الصورة المختارة.');
+  }finally{
+    e.target.value='';
+  }
 };
 
 $('#renameRemoteBtn').onclick=()=>{
@@ -1064,6 +1215,14 @@ $('#back').onclick=()=>{
 };
 
 window.handleAndroidBack = function(){
+  if(!$('#updateNoticeModal').hidden){
+    $('#dismissUpdateNoticeBtn').click();
+    return true;
+  }
+  if(!$('#updatesSubModal').hidden){
+    $('#backFromUpdatesSub').click();
+    return true;
+  }
   if(!$('#menu').hidden){
     $('#menu').hidden = true;
     return true;
@@ -1101,9 +1260,14 @@ window.handleAndroidBack = function(){
   return false;
 };
 
-window.addEventListener('online', verifySavedLicenseOnline);
+window.addEventListener('online', () => {
+  verifySavedLicenseOnline();
+  checkUpdatesSilently();
+});
 updateTopStatusIndicator();
-loadRemotesData();
+loadRemotesData().then(() => {
+  checkUpdatesSilently();
+});
 verifySavedLicenseOnline();
 </script>
 </body>
