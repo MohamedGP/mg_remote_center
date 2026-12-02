@@ -253,9 +253,9 @@ main{
 <div id="adminModal" class="modal-overlay" hidden>
   <div class="modal-box">
     <h3>الإعدادات</h3>
-    <button class="pri" id="btnAddEditRemote" style="margin-top:0">🔒 إضافة ريموت</button>
-    <button class="soft" id="mExportImport">📦 تصدير واستيراد ملف الريموت</button>
-    <button class="soft" id="mUpdatesMenu">🔄 قائمة التحديثات</button>
+    <button class="pri" id="btnAddEditRemote" style="margin-top:0"> إضافة ريموت</button>
+    <button class="soft" id="mExportImport"> تصدير واستيراد ملف الريموت</button>
+    <button class="soft" id="mUpdatesMenu"> قائمة التحديثات</button>
     <button id="adminCancel" style="background:none;border:none;color:var(--mut);margin-top:14px">إغلاق</button>
   </div>
 </div>
@@ -263,16 +263,16 @@ main{
 <div id="updatesSubModal" class="modal-overlay" hidden>
   <div class="modal-box">
     <h3>قائمة التحديثات</h3>
-    <button class="pri" id="mAppUpdate">⬆️ تحديث البرنامج</button>
-    <button class="soft" id="mOnlineUpdate">🌐 تحديث أونلاين</button>
+    <button class="pri" id="mAppUpdate"> تحديث البرنامج</button>
+    <button class="soft" id="mOnlineUpdate"> تحديث أونلاين للريموتات</button>
     <button id="backFromUpdatesSub" style="background:none;border:none;color:var(--mut);margin-top:14px">رجوع</button>
   </div>
 </div>
 
 <div id="updateNoticeModal" class="modal-overlay" hidden>
   <div class="modal-box">
-    <h3>تنبيه التحديثات</h3>
-    <p id="updateNoticeText" style="color:var(--mut);font-size:14px;line-height:1.6;margin:0">هناك تحديث جديد متاح، يُرجى مراجعة قائمة التحديثات.</p>
+    <h3>تحديث جديد</h3>
+    <p id="updateNoticeText" style="color:var(--mut);font-size:14px;line-height:1.6;margin:0">اكتشفنا تحديثاً جديداً، يُرجى مراجعة قائمة التحديثات.</p>
     <button id="confirmUpdateNoticeBtn" class="pri">مراجعة التحديثات</button>
     <button id="dismissUpdateNoticeBtn" style="background:none;border:none;color:var(--mut);margin-top:10px">لاحقاً</button>
   </div>
@@ -308,7 +308,7 @@ main{
 
 <div id="subModal" class="modal-overlay" hidden>
   <div class="modal-box">
-    <h3>ميزة مدفوعة (اشتراك)</h3>
+    <h3>ميزة مدفوعة (اشتراك) 🔒</h3>
     <p id="subReasonText" style="color:var(--mut);font-size:14px;line-height:1.6;margin:0">
       إضافة وتعديل الريموتات ميزة مدفوعة. يرجى الاشتراك وإدخال مفتاح التفعيل (يحتاج إنترنت عند التفعيل لأول مرة فقط)، أو التواصل مع الدعم الفني:
     </p>
@@ -600,7 +600,7 @@ function applyAppHtmlUpdate(htmlText){
 }
 
 function showUpdateNotificationModal(messageText){
-  $('#updateNoticeText').textContent = messageText || 'هناك تحديث جديد متاح، يُرجى مراجعة قائمة التحديثات.';
+  $('#updateNoticeText').textContent = messageText || 'اكتشفنا تحديثاً جديداً، يُرجى مراجعة قائمة التحديثات.';
   $('#updateNoticeModal').hidden = false;
 }
 
@@ -627,7 +627,7 @@ async function checkUpdatesSilently(){
           const dismissedHash = localStorage.getItem('mg_dismissed_app_hash') || '';
           if(remoteHash !== knownHash && remoteHash !== dismissedHash){
             localStorage.setItem('mg_dismissed_app_hash', remoteHash);
-            showUpdateNotificationModal('يتوفر تحديث جديد للبرنامج، يُرجى مراجعة قائمة التحديثات لتثبيته.');
+            showUpdateNotificationModal('اكتشفنا تحديثاً جديداً للواجهة، يُرجى مراجعة قائمة التحديثات لتثبيته.');
             return;
           }
         }
@@ -647,7 +647,7 @@ async function checkUpdatesSilently(){
           const dismissedHash = localStorage.getItem('mg_dismissed_remotes_hash') || '';
           if(knownHash && remoteHash !== knownHash && remoteHash !== dismissedHash){
             localStorage.setItem('mg_dismissed_remotes_hash', remoteHash);
-            showUpdateNotificationModal('يتوفر تحديث جديد للريموتات، يُرجى مراجعة قائمة التحديثات لتحديثها.');
+            showUpdateNotificationModal('اكتشفنا تحديثاً جديداً لملف الريموتات، يُرجى مراجعة قائمة التحديثات لتحديثه.');
           } else if(!knownHash){
             localStorage.setItem('mg_remotes_remote_hash', remoteHash);
           }
@@ -799,11 +799,19 @@ $('#mOnlineUpdate').onclick = async () => {
     const rawText = await res.text();
     const data = JSON.parse(rawText);
     if(!Array.isArray(data)) throw new Error('Invalid format');
+
+    const remoteHash = simpleHash(rawText);
+    const knownHash = localStorage.getItem('mg_remotes_remote_hash') || simpleHash(JSON.stringify(db));
+    if(remoteHash === knownHash){
+      alert('النسخة الحالية هي أحدث نسخة.');
+      return;
+    }
+
     db = data;
     save();
-    localStorage.setItem('mg_remotes_remote_hash', simpleHash(rawText));
+    localStorage.setItem('mg_remotes_remote_hash', remoteHash);
     renderList();
-    alert('✅ تم تحديث الريموتات وحفظها على الجهاز بنجاح!');
+    alert('تم التحديث.');
   }catch(err){
     alert('❌ تعذر تحديث الريموتات. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.');
   }
@@ -820,7 +828,15 @@ $('#mAppUpdate').onclick = async () => {
     if(!res.ok) throw new Error('Network');
     const htmlText = await res.text();
     if(!htmlText || !htmlText.includes('</html>')) throw new Error('Invalid HTML');
-    alert('✅ تم تحميل تحديث البرنامج وجاري تطبيقه الآن.');
+
+    const remoteHash = simpleHash(htmlText);
+    const knownHash = localStorage.getItem('mg_app_remote_hash') || simpleHash(document.documentElement.outerHTML);
+    if(remoteHash === knownHash){
+      alert('النسخة الحالية هي أحدث نسخة.');
+      return;
+    }
+
+    alert('تم التحديث.');
     applyAppHtmlUpdate(htmlText);
   }catch(e){
     alert('❌ تعذر تحديث البرنامج. تأكد من وجود إنترنت وحاول مرة أخرى.');
