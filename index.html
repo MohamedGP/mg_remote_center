@@ -85,7 +85,7 @@ button.bad{color:var(--bad)}
 main{
   max-width:900px;
   margin:0 auto;
-  padding:16px 16px calc(24px + var(--safe-bottom));
+  padding:14px 12px calc(28px + var(--safe-bottom));
 }
 #q{
   width:100%;
@@ -104,30 +104,32 @@ main{
 .card img{width:100%;height:150px;object-fit:contain;background:#000;display:block}
 .card div{padding:8px;font-size:14px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.bar h2{margin:0;font-size:18px}
+.bar h2{margin:0;font-size:17px}
 
 .editor-layout{
   display:flex;
-  gap:16px;
+  flex-direction:column;
+  gap:14px;
   justify-content:center;
-  align-items:flex-start;
+  align-items:center;
   position:relative;
+  width:100%;
   touch-action:pan-y;
 }
 .stage{
   position:relative;
-  width:300px;
-  min-height:500px;
+  width:100%;
+  max-width:300px;
+  min-height:420px;
   background:#111;
   user-select:none;
   -webkit-user-select:none;
   touch-action:pan-y;
-  flex-shrink:0;
   border-radius:10px;
   overflow:hidden;
   border:1px solid var(--line);
+  margin:0 auto;
 }
-.stage.edit{touch-action:none}
 .stage img{width:100%;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
 
 #selbar{
@@ -138,10 +140,10 @@ main{
   border:1px solid var(--line);
   padding:12px;
   border-radius:12px;
-  width:210px;
-  box-shadow:0 8px 24px rgba(0,0,0,.6);
-  position:sticky;
-  top:calc(92px + var(--safe-top));
+  width:100%;
+  max-width:340px;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+  touch-action:pan-y;
 }
 #selbar button{width:100%;text-align:right}
 
@@ -164,7 +166,6 @@ main{
   touch-action:pan-y;
   -webkit-tap-highlight-color:transparent;
 }
-.stage.edit .key{touch-action:none}
 .key.flash{background:rgba(255,255,255,.35)}
 
 .stage.has-img.edit .key{cursor:grab;background:rgba(250,204,21,.65);border-color:#fff;color:#000;font-size:10px;padding:4px}
@@ -230,6 +231,8 @@ main{
     </div>
 
     <div class="editor-layout">
+      <div class="stage" id="stage"></div>
+
       <div id="selbar" hidden>
         <div style="font-size:12px;color:var(--mut);text-align:center;font-weight:bold;border-bottom:1px solid var(--line);padding-bottom:4px">لوحة التحكم بالزرار</div>
         <button id="toggleAddMode" class="soft" style="font-weight:bold">➕ وضع الإضافة: معطل ❌</button>
@@ -243,8 +246,6 @@ main{
         <button id="changeImgBtn" class="soft">🖼️ إضافة / تغيير صورة الريموت</button>
         <button id="renameRemoteBtn" class="soft">✏️ تغيير اسم الريموت</button>
       </div>
-
-      <div class="stage" id="stage"></div>
     </div>
   </section>
 </main>
@@ -587,523 +588,4 @@ function renderPickList(){
 }
 
 $('#btnAddEditRemote').onclick=()=>{
-  $('#adminModal').hidden=true;
-  runPaidFeature(()=>{
-    if(cur){
-      openRemote(cur.id, true);
-      return;
-    }
-    $('#addEditChoiceModal').hidden = false;
-  });
-};
-
-$('#choiceAddNew').onclick = () => {
-  $('#addEditChoiceModal').hidden = true;
-  openAddNewRemoteFlow();
-};
-
-$('#choiceEditExisting').onclick = () => {
-  $('#addEditChoiceModal').hidden = true;
-  if(!db.length){
-    alert('لا توجد ريموتات مسجلة حالياً لتعديلها. يمكنك إضافة ريموت جديد أولاً.');
-    return;
-  }
-  $('#pickSearch').value = '';
-  renderPickList();
-  $('#pickRemoteModal').hidden = false;
-};
-
-$('#pickSearch').oninput = renderPickList;
-
-$('#backFromPick').onclick = () => {
-  $('#pickRemoteModal').hidden = true;
-  $('#addEditChoiceModal').hidden = false;
-};
-
-$('#closeChoiceModal').onclick = () => {
-  $('#addEditChoiceModal').hidden = true;
-};
-
-$('#mExportImport').onclick=()=>{
-  $('#adminModal').hidden=true;
-  $('#ioModal').hidden=false;
-};
-$('#closeIoModal').onclick=()=>{
-  $('#ioModal').hidden=true;
-};
-
-$('#doExportBtn').onclick=()=>{
-  $('#ioModal').hidden=true;
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db, null, 2));
-  const dlAnchor = document.createElement('a');
-  dlAnchor.setAttribute("href", dataStr);
-  dlAnchor.setAttribute("download", "remotes.json");
-  document.body.appendChild(dlAnchor);
-  dlAnchor.click(); dlAnchor.remove();
-  alert('💡 تم تنزيل ملف (remotes.json). ارفعه على جيت هاب لتحديث الريموتات للجميع!');
-};
-
-$('#doImportBtn').onclick=()=>{
-  $('#ioModal').hidden=true;
-  $('#importFile').click();
-};
-$('#importFile').onchange=e=>{
-  const f=e.target.files[0]; if(!f) return;
-  const reader = new FileReader();
-  reader.onload=event=>{
-    try{
-      db = JSON.parse(event.target.result);
-      save(); renderList();
-      alert('✅ تم استيراد الريموتات وحفظها على الجهاز بنجاح!');
-    }catch(err){ alert('❌ ملف غير صالح'); }
-  };
-  reader.readAsText(f); e.target.value='';
-};
-
-$('#mOnlineUpdate').onclick = async () => {
-  $('#adminModal').hidden = true;
-  if(!REMOTE_JSON_URL){
-    alert('⚠️ لم يتم ضبط رابط ملف الريموتات بعد.');
-    return;
-  }
-  try{
-    const res = await fetch(REMOTE_JSON_URL, {cache:'no-store'});
-    if(!res.ok) throw new Error('Network response not ok');
-    const data = await res.json();
-    if(!Array.isArray(data)) throw new Error('Invalid format');
-    db = data;
-    save();
-    renderList();
-    alert('✅ تم تحديث الريمودات أونلاين وحفظها على الجهاز بنجاح!');
-  }catch(err){
-    alert('❌ تعذر التحديث أونلاين. تأكد من الاتصال بالإنترنت ومن رابط ملف الريموتات.');
-  }
-};
-
-$('#mAppUpdate').onclick = async () => {
-  $('#adminModal').hidden = true;
-  if(!APP_UPDATE_URL){
-    alert('⚠️ رابط تحديث البرنامج لم يُضف بعد.');
-    return;
-  }
-  try{
-    const res = await fetch(APP_UPDATE_URL, {cache:'no-store'});
-    if(!res.ok) throw new Error('Network');
-    const htmlText = await res.text();
-    if(!htmlText || !htmlText.includes('</html>')) throw new Error('Invalid HTML');
-
-    if(window.AndroidIR && typeof window.AndroidIR.saveAppUpdate === 'function'){
-      const saved = window.AndroidIR.saveAppUpdate(htmlText);
-      if(saved){
-        alert('✅ تم تحميل وتثبيت تحديث البرنامج بنجاح! سيتم إعادة التحميل الآن.');
-        if(typeof window.AndroidIR.reloadApp === 'function'){
-          window.AndroidIR.reloadApp();
-        } else {
-          location.reload();
-        }
-        return;
-      }
-    }
-
-    localStorage.setItem('mg_app_html_update', htmlText);
-    alert('✅ تم تحميل أحدث نسخة من البرنامج وحفظها محلياً.');
-  }catch(e){
-    alert('❌ تعذر تحميل تحديث البرنامج. تأكد من وجود إنترنت ومن صحة رابط التحديث.');
-  }
-};
-
-async function connectSerial(){
-  if(window.AndroidIR && typeof window.AndroidIR.connectUsb === 'function'){
-    const ok = !!window.AndroidIR.connectUsb();
-    updateTopStatusIndicator();
-    if(ok){
-      alert('✅ تم الاتصال بجهاز USB بنجاح.');
-    } else if(!isAndroidUsbReady()){
-      alert('⚠️ لم يتم العثور على جهاز USB متصل أو لم يُمنح إذن الاتصال بعد.');
-    }
-    return;
-  }
-
-  if(!('serial' in navigator)){
-    alert('منفذ USB غير مدعوم على هذا الجهاز.');
-    return;
-  }
-  try{
-    usbPort = await navigator.serial.requestPort();
-    await usbPort.open({baudRate:115200});
-    usbWriter = usbPort.writable.getWriter();
-    updateTopStatusIndicator();
-    readSerialLoop();
-  }catch(e){
-    usbWriter = null; usbPort = null;
-    updateTopStatusIndicator();
-  }
-}
-async function readSerialLoop(){
-  const dec = new TextDecoderStream();
-  usbPort.readable.pipeTo(dec.writable).catch(()=>{});
-  const rd = dec.readable.getReader();
-  let buf='';
-  try{
-    for(;;){
-      const {value,done}=await rd.read();
-      if(done)break;
-      buf+=value;
-      let i;
-      while((i=buf.indexOf('\n'))>=0){onLine(buf.slice(0,i).trim());buf=buf.slice(i+1)}
-    }
-  }catch(e){}
-  usbWriter = null; usbPort = null;
-  updateTopStatusIndicator();
-}
-if('serial' in navigator) navigator.serial.addEventListener('disconnect',()=>{ usbWriter=null; updateTopStatusIndicator(); });
-$('#connSerial').onclick = connectSerial;
-
-function onLine(l){
-  if(learn && l.startsWith('RX,') && !l.startsWith('RX,UNKNOWN')){
-    const f=learn; learn=null; f(l);
-  }
-}
-
-async function send(code){
-  if(!code){alert('هذا الزرار ليس له كود مسجل!');return false}
-
-  if(window.AndroidIR && typeof window.AndroidIR.sendSerial === 'function' && isAndroidUsbReady()){
-    try{
-      const ok = !!window.AndroidIR.sendSerial(code + '\n');
-      updateTopStatusIndicator();
-      if(ok) return true;
-    }catch(e){}
-  }
-
-  if(usbWriter){
-    await usbWriter.write(new TextEncoder().encode(code+'\n'));
-    return true;
-  }
-
-  if(hasNativeIrBlaster()){
-    try{
-      const ok = window.AndroidIR.sendIr(code);
-      if(ok !== false) return true;
-    }catch(e){}
-  }
-
-  alert('يرجى توصيل كابل USB أو استخدام هاتف يدعم حساس IR!');
-  return false;
-}
-
-function renderList(){
-  const q=$('#q').value.trim().toLowerCase();
-  const g=$('#grid'); g.innerHTML='';
-  const items=db.filter(r=>r.name.toLowerCase().includes(q));
-  items.forEach(r=>{
-    const c=document.createElement('div'); c.className='card';
-    c.innerHTML='<img><div></div>';
-    if(r.img) c.querySelector('img').src=r.img;
-    else c.querySelector('img').style.background='#222';
-    c.querySelector('div').textContent=r.name;
-    c.onclick=()=>openRemote(r.id, false);
-    g.appendChild(c);
-  });
-  $('#listmsg').textContent=!db.length?'لا توجد ريموتات مضافة.':(!items.length?'لا توجد نتائج مطابقة':'');
-}
-$('#q').oninput=renderList;
-
-function shrink(file){
-  return new Promise(res=>{
-    const im=new Image();
-    im.onload=()=>{
-      const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');
-      c.width=im.width*s; c.height=im.height*s;
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      res(c.toDataURL('image/jpeg',.8));
-    };
-    im.src=URL.createObjectURL(file);
-  });
-}
-
-function openRemote(id, startEdit){
-  cur=db.find(r=>r.id===id);
-  edit=!!startEdit;
-  sel=null;
-  learn=null;
-  addModeActive = false;
-  $('#list').hidden=true; $('#remote').hidden=false;
-  $('#rname').textContent=cur.name;
-  updateEditModeUI();
-  renderRemote();
-  window.scrollTo({top:0,behavior:'instant'});
-}
-
-function updateEditModeUI(){
-  $('#delRemote').hidden = !edit;
-  updateAddModeButtonUI();
-}
-
-function updateAddModeButtonUI(){
-  const btn = $('#toggleAddMode');
-  if(addModeActive){
-    btn.textContent = '➕ وضع الإضافة: مفعل ✅';
-    btn.className = 'pri';
-  } else {
-    btn.textContent = '➕ وضع الإضافة: معطل ❌';
-    btn.className = 'soft';
-  }
-}
-
-$('#toggleAddMode').onclick = () => {
-  addModeActive = !addModeActive;
-  updateAddModeButtonUI();
-};
-
-function renderRemote(){
-  const st=$('#stage');
-  st.innerHTML='';
-  st.classList.toggle('edit',edit);
-
-  st.classList.toggle('has-img', !!cur.img);
-  st.classList.toggle('no-img', !cur.img);
-
-  if(cur.img){
-    const im=document.createElement('img'); im.src=cur.img; st.appendChild(im);
-    st.style.minHeight = '';
-  } else {
-    st.style.minHeight='500px';
-  }
-
-  cur.buttons.forEach(b=>st.appendChild(makeKey(b,st)));
-
-  $('#selbar').hidden = !edit;
-  $('#keyPropsSection').hidden = !sel;
-
-  msg(edit ? (addModeActive ? '🟢 وضع الإضافة مفعل: انقر في أي مكان لإضافة زرار' : '🔒 وضع الإضافة معطل (انقر فوق زر الإضافة لتفعيله)') : '');
-}
-
-$('#stage').onclick=e=>{
-  if(!edit || !addModeActive) return;
-  if(e.target.closest('.key')) return;
-
-  const st=$('#stage');
-  const r=st.getBoundingClientRect();
-  const x=((e.clientX-r.left)/r.width)*100;
-  const y=((e.clientY-r.top)/r.height)*100;
-
-  const newBtn={
-    id:uid(),
-    label:'زرار '+(cur.buttons.length+1),
-    code:'',
-    x:x, y:y,
-    shape: lastShape,
-    w: lastWidth,
-    h: lastHeight
-  };
-
-  cur.buttons.push(newBtn);
-  save();
-  renderRemote();
-  selectKey(newBtn.id);
-};
-
-function makeKey(b,st){
-  const k=document.createElement('div'); k.className='key'; k.dataset.id=b.id; k.textContent=b.label;
-  k.style.left=b.x+'%'; k.style.top=b.y+'%';
-  k.style.width=(b.w||38)+'px'; k.style.height=(b.h||38)+'px';
-
-  const shape=b.shape||'circle';
-  if(shape==='circle') k.style.borderRadius='50%';
-  else if(shape==='rect') k.style.borderRadius='6px';
-  else if(shape==='pill') k.style.borderRadius='20px';
-
-  let drag=false, resizing=false;
-  let startX, startY, startW, startH;
-
-  k.onpointerdown=e=>{
-    if(!edit) return;
-    e.stopPropagation();
-    if(e.offsetX > k.offsetWidth - 12 && e.offsetY > k.offsetHeight - 12){
-      resizing=true; startX=e.clientX; startY=e.clientY; startW=k.offsetWidth; startH=k.offsetHeight;
-      k.setPointerCapture(e.pointerId); selectKey(b.id);
-      return;
-    }
-    drag=true; k.setPointerCapture(e.pointerId); selectKey(b.id);
-  };
-
-  k.onpointermove=e=>{
-    if(resizing){
-      b.w = Math.max(6, startW + (e.clientX - startX));
-      b.h = Math.max(6, startH + (e.clientY - startY));
-      k.style.width=b.w+'px'; k.style.height=b.h+'px';
-      lastWidth=b.w; lastHeight=b.h;
-      return;
-    }
-    if(!drag) return;
-    const r=st.getBoundingClientRect();
-    b.x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));
-    b.y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));
-    k.style.left=b.x+'%'; k.style.top=b.y+'%';
-  };
-
-  k.onpointerup=e=>{
-    if(drag || resizing){ drag=false; resizing=false; save(); }
-  };
-
-  k.onwheel=e=>{
-    if(!edit) return;
-    e.preventDefault();
-    const step = e.deltaY < 0 ? 2 : -2;
-    b.w = Math.max(6, (b.w||38) + step);
-    b.h = Math.max(6, (b.h||38) + step);
-    k.style.width=b.w+'px'; k.style.height=b.h+'px';
-    lastWidth=b.w; lastHeight=b.h; save();
-  };
-
-  k.onclick=async e=>{
-    e.stopPropagation();
-    if(edit){ selectKey(b.id); return; }
-    if(await send(b.code)){k.classList.add('flash'); setTimeout(()=>k.classList.remove('flash'),150);}
-  };
-  return k;
-}
-
-function selectKey(id){
-  sel=id;
-  document.querySelectorAll('.key').forEach(el=>el.classList.toggle('sel',el.dataset.id===id));
-
-  $('#keyPropsSection').hidden = !id;
-
-  if(id){
-    const b=selBtn();
-    const shapes={'circle':'دائرة','rect':'مربع','pill':'بيضاوي'};
-    $('#lblText').textContent=b.label;
-    $('#shapeLbl').textContent=shapes[b.shape||'circle'];
-
-    lastShape = b.shape||'circle';
-    lastWidth = b.w||38;
-    lastHeight = b.h||38;
-
-    if(edit){
-      if(!isAnyUsbReady()){ msg('وصّل كابل USB أولاً'); return; }
-      learn=code=>{
-        b.code=code; save();
-        msg('✅ تم التقاط الكود للزرار ('+b.label+'): '+code);
-      };
-      msg('📡 جاهز لاستقبال كود الزرار: "'+b.label+'"...', true);
-    }
-  }
-}
-const selBtn=()=>cur.buttons.find(b=>b.id===sel);
-
-document.addEventListener('keydown', e=>{
-  if(!edit || !cur || !cur.buttons.length) return;
-  if(e.key === 'Tab'){
-    e.preventDefault();
-    let idx = cur.buttons.findIndex(b=>b.id === sel);
-    if(e.shiftKey){ idx = (idx <= 0) ? cur.buttons.length - 1 : idx - 1; }
-    else { idx = (idx < 0 || idx >= cur.buttons.length - 1) ? 0 : idx + 1; }
-    selectKey(cur.buttons[idx].id);
-  }
-});
-
-$('#renKey').onclick=()=>{
-  const b=selBtn(); if(!b) return;
-  const l=prompt('اسم الزرار:', b.label);
-  if(l){ b.label=l; save(); renderRemote(); selectKey(sel); }
-};
-
-$('#shapeKey').onclick=()=>{
-  const b=selBtn(); if(!b) return;
-  const shapes=['circle','rect','pill'];
-  b.shape=shapes[(shapes.indexOf(b.shape||'circle')+1)%shapes.length];
-  lastShape = b.shape; save(); renderRemote(); selectKey(sel);
-};
-
-$('#showCodeBtn').onclick=()=>{
-  const b=selBtn(); if(!b) return;
-  if(!b.code) alert('هذا الزرار ليس له كود مسجل بعد.');
-  else alert('كود الزرار (' + b.label + '):\n\n' + b.code);
-};
-
-$('#changeImgBtn').onclick = () => $('#changeFileImg').click();
-$('#changeFileImg').onchange=async e=>{
-  const f = e.target.files[0]; if(!f) return;
-  const img = await shrink(f);
-  cur.img = img;
-  save(); renderRemote();
-  alert('✅ تم إضافة / تغيير صورة الريموت بنجاح!');
-  e.target.value='';
-};
-
-$('#renameRemoteBtn').onclick=()=>{
-  const newName = prompt('أدخل الاسم الجديد للريموت:', cur.name);
-  if(newName){
-    cur.name = newName;
-    save();
-    $('#rname').textContent = cur.name;
-    alert('✅ تم تحديث اسم الريموت');
-  }
-};
-
-$('#delKey').onclick=()=>{
-  if(!sel || !confirm('حذف هذا الزرار؟')) return;
-  cur.buttons=cur.buttons.filter(b=>b.id!==sel);
-  sel=null;
-  save(); renderRemote();
-};
-
-$('#delRemote').onclick=()=>{
-  if(!confirm('هل تريد حذف هذا الريموت بالكامل؟')) return;
-  db=db.filter(r=>r!==cur); save(); $('#back').click();
-};
-
-$('#back').onclick=()=>{
-  learn=null; cur=null; edit=false; addModeActive=false; sel=null;
-  $('#remote').hidden=true; $('#list').hidden=false;
-  renderList();
-  window.scrollTo({top:0,behavior:'instant'});
-};
-
-window.handleAndroidBack = function(){
-  if(!$('#menu').hidden){
-    $('#menu').hidden = true;
-    return true;
-  }
-  if(!$('#about').hidden){
-    $('#about').hidden = true;
-    return true;
-  }
-  if(!$('#subModal').hidden){
-    pendingAction = null;
-    $('#subModal').hidden = true;
-    return true;
-  }
-  if(!$('#ioModal').hidden){
-    $('#ioModal').hidden = true;
-    return true;
-  }
-  if(!$('#pickRemoteModal').hidden){
-    $('#pickRemoteModal').hidden = true;
-    $('#addEditChoiceModal').hidden = false;
-    return true;
-  }
-  if(!$('#addEditChoiceModal').hidden){
-    $('#addEditChoiceModal').hidden = true;
-    return true;
-  }
-  if(!$('#adminModal').hidden){
-    $('#adminModal').hidden = true;
-    return true;
-  }
-  if(!$('#remote').hidden){
-    $('#back').click();
-    return true;
-  }
-  return false;
-};
-
-window.addEventListener('online', verifySavedLicenseOnline);
-updateTopStatusIndicator();
-loadRemotesData();
-verifySavedLicenseOnline();
-</script>
-</body>
-</html>
+  $('#adminModal').hidd
